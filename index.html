@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>愿你合上笔盖的那一刻，有侠客收剑入鞘的骄傲</title>
+<style>
+  :root {
+    --gold: #d4a853;
+    --gold-light: #f0d78c;
+    --gold-dark: #8b6914;
+    --bg: #0a0a0a;
+    --text: #f5f0e8;
+    --text-dim: #888;
+    --font-cn: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-display: "PingFang SC", "Hiragino Sans GB", "STSong", "Songti SC", "Noto Serif SC", serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-snap-type: y proximity;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-cn);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ── Canvas Background ── */
+  #starfield {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── Sections ── */
+  section {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    scroll-snap-align: start;
+  }
+
+  /* ── Hero ── */
+  .hero-content {
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .hero-pre {
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+    margin-bottom: 2rem;
+  }
+
+  .hero-line {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 6vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1.3;
+    opacity: 0;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-line:nth-child(2) { animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.6s forwards; }
+  .hero-line:nth-child(3) { animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards; }
+  .hero-line:nth-child(4) { animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1.4s forwards; }
+
+  .hero-line .gold {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-line .white {
+    color: var(--text);
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 1s ease 2.2s forwards;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+  }
+
+  .scroll-hint .line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  /* ── Quote Section ── */
+  .quote-section { background: transparent; }
+  .quote-block {
+    max-width: 800px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(60px);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .quote-block.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .quote-text {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .quote-text .highlight {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 900;
+  }
+
+  .quote-author {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Countdown ── */
+  .countdown-section { background: transparent; }
+
+  .countdown-block {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(60px);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .countdown-block.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .countdown-label {
+    font-size: 0.9rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+
+  .countdown-numbers {
+    display: flex;
+    gap: clamp(1rem, 4vw, 3rem);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .countdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .countdown-num {
+    font-family: "SF Pro Display", "PingFang SC", sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 200;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    background: linear-gradient(180deg, #fff 0%, #999 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .countdown-unit {
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+  }
+
+  .countdown-sep {
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 100;
+    color: #333;
+    line-height: 1;
+  }
+
+  /* ── Wishes Section ── */
+  .wishes-section { background: transparent; }
+
+  .wishes-header {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(60px);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wishes-header.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .wishes-sub {
+    color: var(--text-dim);
+    margin-bottom: 3rem;
+    text-align: center;
+    letter-spacing: 0.1em;
+  }
+
+  .wish-wall {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    max-width: 900px;
+  }
+
+  .wish-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    max-width: 400px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: default;
+  }
+  .wish-card:hover {
+    border-color: rgba(212,168,83,0.3);
+    background: rgba(255,255,255,0.05);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 1px rgba(212,168,83,0.2);
+  }
+  .wish-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .wish-card .icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .wish-card .title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--gold-light);
+  }
+  .wish-card .desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* ── CTA Section ── */
+  .cta-section { background: transparent; }
+
+  .cta-circle {
+    width: clamp(200px, 40vw, 320px);
+    height: clamp(200px, 40vw, 320px);
+    border-radius: 50%;
+    border: 1px solid rgba(212,168,83,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  .cta-circle.visible {
+    opacity: 1;
+    transform: scale(1);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cta-circle:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 80px rgba(212,168,83,0.15), inset 0 0 80px rgba(212,168,83,0.05);
+  }
+  .cta-circle:active {
+    transform: scale(0.95);
+  }
+
+  .cta-text {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    user-select: none;
+    transition: all 0.3s;
+  }
+
+  .cta-rings {
+    position: absolute;
+    inset: -20px;
+    border-radius: 50%;
+    border: 1px solid rgba(212,168,83,0.08);
+    animation: ringPulse 3s ease-out infinite;
+    pointer-events: none;
+  }
+  .cta-rings:nth-child(2) { animation-delay: 1s; }
+  .cta-rings:nth-child(3) { animation-delay: 2s; }
+
+  .cta-hint {
+    margin-top: 2rem;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transform: translateY(60px);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s;
+  }
+  .cta-hint.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Footer ── */
+  .footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+  }
+
+  .footer .big {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  /* ── Toast / Burst particles ── */
+  .burst-toast {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--gold-light);
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+    transition: none;
+  }
+  .burst-toast.show {
+    animation: toastPop 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* ── Keyframes ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50%      { opacity: 1;   transform: scaleY(1.4); }
+  }
+
+  @keyframes ringPulse {
+    0%   { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+
+  @keyframes toastPop {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+    30%  { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+    100% { transform: translate(-50%, -60%) scale(0.8); opacity: 0; }
+  }
+
+  @keyframes subtleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    section { padding: 1.5rem; }
+    .wish-card { padding: 1.5rem; }
+    .countdown-numbers { gap: 0.8rem; }
+    .countdown-sep { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Starfield Canvas -->
+<canvas id="starfield"></canvas>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="hero-content">
+    <p class="hero-pre">✦ 致 2026 高考生 ✦</p>
+    <p class="hero-line white">愿你合上笔盖的那一刻</p>
+    <p class="hero-line"><span class="gold">有侠客收剑入鞘的骄傲</span></p>
+  </div>
+  <div class="scroll-hint">
+    <span>向下滑动</span>
+    <div class="line"></div>
+  </div>
+</section>
+
+<!-- Quote Section -->
+<section class="quote-section">
+  <div class="quote-block" data-reveal>
+    <p class="quote-text">
+      你写过的每一张试卷<br>
+      刷过的每一道题<br>
+      熬过的每一个夜<br>
+      都会在<span class="highlight">这两天</span>给出答案
+    </p>
+    <p class="quote-author">—— 你不是在孤军奋战</p>
+  </div>
+</section>
+
+<!-- Countdown (static message since we don't know exact date) -->
+<section class="countdown-section">
+  <div class="countdown-block" data-reveal>
+    <p class="countdown-label">高考倒计时</p>
+    <div class="countdown-numbers">
+      <div class="countdown-item">
+        <span class="countdown-num" id="countdown-days">--</span>
+        <span class="countdown-unit">天</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-num" id="countdown-hours">--</span>
+        <span class="countdown-unit">时</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-num" id="countdown-mins">--</span>
+        <span class="countdown-unit">分</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-num" id="countdown-secs">--</span>
+        <span class="countdown-unit">秒</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Wishes Section -->
+<section class="wishes-section">
+  <h2 class="wishes-header" data-reveal>我们想对你说</h2>
+  <p class="wishes-sub">来自全国各地的祝福</p>
+  <div class="wish-wall">
+    <div class="wish-card" data-reveal>
+      <div class="icon">🎯</div>
+      <div class="title">平常心就是超常发挥</div>
+      <div class="desc">高考不过是人生众多考试中的一场。你不是去"渡劫"，你是去把过去三年做过无数次的事，再做一次。深呼吸，像平常一样。</div>
+    </div>
+    <div class="wish-card" data-reveal>
+      <div class="icon">🌟</div>
+      <div class="title">你比分数更辽阔</div>
+      <div class="desc">三天后的你不会因为一个数字而改变本质。你的善良、好奇、坚韧、幽默——这些才定义了你。高考只是你宏伟人生中的一个逗号。</div>
+    </div>
+    <div class="wish-card" data-reveal>
+      <div class="icon">⚡</div>
+      <div class="title">你已经赢了</div>
+      <div class="desc">坚持到今天的你，本身就是一场胜利。那个想过放弃却没有放弃的自己，那个擦干眼泪继续刷题的你——值得所有的掌声。</div>
+    </div>
+    <div class="wish-card" data-reveal>
+      <div class="icon">🚀</div>
+      <div class="title">世界很大，路不止一条</div>
+      <div class="desc">无论结果如何，你面前永远有无数条通往精彩人生的路。高考帮你打开一些门，但不是唯一的门。</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Interactive -->
+<section class="cta-section">
+  <div class="cta-circle" id="cta-circle" data-reveal>
+    <div class="cta-rings"></div>
+    <div class="cta-rings"></div>
+    <div class="cta-rings"></div>
+    <span class="cta-text">加油</span>
+  </div>
+  <p class="cta-hint" data-reveal>点击上方按钮，发射一颗祝福的星星 ✨</p>
+</section>
+
+<!-- Footer -->
+<div class="footer">
+  <span class="big">高考顺利，金榜题名</span>
+  2026 · 你不是一个人在战斗
+</div>
+
+<script>
+// ── Starfield Canvas ──
+const canvas = document.getElementById('starfield');
+const ctx = canvas.getContext('2d');
+
+let stars = [];
+let burstParticles = [];
+let mouseX = 0, mouseY = 0;
+let targetMouseX = 0, targetMouseY = 0;
+const STAR_COUNT = 200;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Init stars
+for (let i = 0; i < STAR_COUNT; i++) {
+  stars.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.3,
+    twinkleSpeed: Math.random() * 0.02 + 0.005,
+    twinkleOffset: Math.random() * Math.PI * 2,
+    baseAlpha: Math.random() * 0.5 + 0.3,
+    driftX: 0,
+    driftY: 0,
+  });
+}
+
+function addBurst(x, y) {
+  const count = 60;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 / count) * i + Math.random() * 0.3;
+    const speed = Math.random() * 4 + 2;
+    const life = Math.random() * 1.5 + 1;
+    const hue = Math.random() > 0.5 ? 42 : 48;
+    burstParticles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life,
+      maxLife: life,
+      r: Math.random() * 2.5 + 0.5,
+      hue,
+    });
+  }
+}
+
+// ── Single animation loop ──
+function draw(ts) {
+  requestAnimationFrame(draw);
+
+  // Smooth mouse follow
+  mouseX += (targetMouseX - mouseX) * 0.05;
+  mouseY += (targetMouseY - mouseY) * 0.05;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Stars with drift
+  for (const s of stars) {
+    s.driftX += (mouseX * s.r * 5 - s.driftX) * 0.03;
+    s.driftY += (mouseY * s.r * 5 - s.driftY) * 0.03;
+    const dx = s.driftX;
+    const dy = s.driftY;
+    const alpha = s.baseAlpha + Math.sin(ts * s.twinkleSpeed + s.twinkleOffset) * 0.3;
+    const glow = Math.max(0.05, alpha);
+
+    ctx.beginPath();
+    ctx.arc(s.x + dx, s.y + dy, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(212,168,83,${glow})`;
+    ctx.fill();
+
+    if (s.r > 1) {
+      ctx.beginPath();
+      ctx.arc(s.x + dx, s.y + dy, s.r * 3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(212,168,83,${glow * 0.12})`;
+      ctx.fill();
+    }
+  }
+
+  // Burst particles
+  for (let i = burstParticles.length - 1; i >= 0; i--) {
+    const p = burstParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.03;
+    p.life -= 0.016;
+    if (p.life <= 0) { burstParticles.splice(i, 1); continue; }
+    const alpha = p.life / p.maxLife;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${p.hue}, 80%, 65%, ${alpha})`;
+    ctx.fill();
+  }
+}
+requestAnimationFrame(draw);
+
+// ── Mouse tracking ──
+document.addEventListener('mousemove', (e) => {
+  targetMouseX = (e.clientX / window.innerWidth - 0.5) * 0.3;
+  targetMouseY = (e.clientY / window.innerHeight - 0.5) * 0.3;
+});
+
+// ── Scroll Reveal ──
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  }
+}, { threshold: 0.2, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+
+// ── Countdown ──
+const gaokaoDate = new Date(2026, 5, 7, 9, 0, 0);
+
+function updateCountdown() {
+  const now = new Date();
+  const diff = gaokaoDate - now;
+  const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+  const el = (id) => document.getElementById(id);
+
+  if (diff <= 0) {
+    ['days','hours','mins','secs'].forEach(k => { const e = el(`countdown-${k}`); if (e) e.textContent = '00'; });
+    return;
+  }
+  if (el('countdown-days'))  el('countdown-days').textContent = pad(diff / (1000*60*60*24));
+  if (el('countdown-hours')) el('countdown-hours').textContent = pad((diff / (1000*60*60)) % 24);
+  if (el('countdown-mins'))  el('countdown-mins').textContent = pad((diff / (1000*60)) % 60);
+  if (el('countdown-secs'))  el('countdown-secs').textContent = pad((diff / 1000) % 60);
+}
+
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+// ── CTA Button ──
+const cta = document.getElementById('cta-circle');
+const toast = document.createElement('div');
+toast.className = 'burst-toast';
+document.body.appendChild(toast);
+
+const messages = [
+  '你一定可以的！','金榜题名！','全力以赴！','你是最棒的！','必胜！',
+  '冲！','985在等你！','211稳了！','梦想成真！','旗开得胜！',
+];
+
+cta.addEventListener('click', () => {
+  const rect = cta.getBoundingClientRect();
+  addBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  toast.textContent = msg;
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+});
+</script>
+
+</body>
+</html>
